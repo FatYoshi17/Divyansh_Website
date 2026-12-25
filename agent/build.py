@@ -5,10 +5,8 @@
 What it does
   1. reads the archive and rebuilds his threads, standalone tweets and replies
   2. keeps only cinema-tech posts and tags them (IMAX, Dolby Cinema, LED Cinema, ...)
-  3. asks Claude for a title, a one-line intro, subheadings and tags for each post,
-     and which of his replies under a thread belong in that thread's article
-     (Claude edits each article for grammar, flow and formatting while keeping his
-     structure and intent; pass --verbatim to publish his tweets word for word)
+  3. gives each post a title from his own opening line and an intro from what he says next
+     (no AI, no paid API: his tweets are published word for word)
   4. copies the photos and videos he posted next to the site and saves everything to data/archive.db and exports site/data/articles.json
 
 Every thread becomes one article. Every standalone tweet becomes its own article.
@@ -16,18 +14,13 @@ His replies that continue a thread's discussion are added to the end of that
 thread's article, word for word. Replies he made on other people's posts are left out.
 
 Options
-  --no-claude       skip Claude: titles come from his first line, tags from keywords
-  --verbatim        publish his tweets word for word (default: Claude edits them into a
-                    grammatical, engaging article with the same structure, facts and intent)
   --keep-all        keep posts even when they are not about cinema tech
   --include-other-replies  also give his replies on other people's posts their own entries
   --conversations F JSON {thread_id: [reply_id, ...]} saying exactly which replies sit under
-                    which thread (written by the X collector); used before Claude's judgement
+                    which thread (written by the X collector); 
   --download-media  save photos that are only on X's image server into site/media
                     (needed for hosting; archives from X already include them)
-  --model ID        Claude model (default claude-opus-5-6)
   --limit N         only the N newest threads/tweets (for a quick test run)
-  --workers N       posts sent to Claude at once (default 4)
 """
 from __future__ import annotations
 
@@ -35,7 +28,6 @@ import argparse
 import json
 import re
 import sys
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -169,35 +161,14 @@ def media_for(item: Item, src, media_dir: Path) -> dict[str, list[dict]]:
     return out
 
 
-def run_parallel(fn, items, workers, label):
-    results = {}
-    if not items:
-        return results
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        futs = {pool.submit(fn, it): it for it in items}
-        for n, fut in enumerate(as_completed(futs), 1):
-            it = futs[fut]
-            try:
-                results[it.id] = fut.result()
-                print(f"  {label} {n}/{len(futs)}: {results[it.id]['title']}")
-            except Exception as e:  # keep going with his own words as the article
-                print(f"  {label} {n}/{len(futs)}: Claude failed for {it.url} ({e}); using plain title",
-                      file=sys.stderr)
-    return results
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("archive")
-    ap.add_argument("--no-claude", action="store_true")
-    ap.add_argument("--verbatim", action="store_true")
     ap.add_argument("--keep-all", action="store_true")
     ap.add_argument("--include-other-replies", action="store_true")
     ap.add_argument("--download-media", action="store_true")
     ap.add_argument("--conversations")
-    ap.add_argument("--model")
     ap.add_argument("--limit", type=int, default=0)
-    ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args()
 
     global DOWNLOAD
@@ -228,16 +199,10 @@ def main() -> None:
 
     # 1) threads and tweets
     frames: dict[str, dict] = {}
-    candidates = {t.id: [r for r in reply_candidates(t, replies) if r.id not in exact_ids]
-                  for t in main_items if t.kind == "thread"}
-    if not args.no_claude:
-        from editor import MODEL, Editor
-        ed = Editor(args.model or MODEL, polish=not args.verbatim)
-        frames = run_parallel(lambda it: ed.edit(it, candidates.get(it.id, [])), main_items, args.workers, "post")
     for it in main_items:
         frames.setdefault(it.id, plain_frame(it, kw[it.id][0]))
 
-    # 2) attach his replies to threads: exact map first, then Claude's picks (closest thread wins)
+    # 2) attach his replies to threads: exact map first, then nearby replies (closest thread wins)
     by_id = {i.id: i for i in items}
     attached: dict[str, list[Item]] = {}
     taken: set[str] = set()
@@ -254,8 +219,6 @@ def main() -> None:
     loose = [r for r in replies if r.id not in taken and keep(r)] if args.include_other_replies else []
     if args.limit:
         loose = loose[: args.limit]
-    if loose and not args.no_claude:
-        frames |= run_parallel(lambda it: ed.edit(it, []), loose, args.workers, "reply")
     for r in loose:
         frames.setdefault(r.id, plain_frame(r, kw[r.id][0]))
 

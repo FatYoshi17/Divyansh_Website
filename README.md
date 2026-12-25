@@ -41,7 +41,7 @@ Tables: `articles`, `posts` (one row per tweet, thread parts and replies), `medi
 .venv/bin/pip install -r requirements.txt
 ```
 
-The Claude step (titles, intros and tag checks) needs an API sign-in. Without it, use `--no-claude`.
+No AI or paid API is involved: titles come from his opening line and his tweets stay word for word.
 
 ```bash
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
@@ -59,13 +59,11 @@ From the posts collected off his profile (what the site has now: November–Dece
 
 ```bash
 .venv/bin/python agent/collected_to_archive.py collected/posts.json --out collected_archive
-.venv/bin/python agent/build.py collected_archive --no-claude --download-media
+.venv/bin/python agent/build.py collected_archive --download-media
 ```
 
 | Option | What it does |
 |---|---|
-| `--no-claude` | Skip Claude: titles come from his first line, sections stay verbatim |
-| `--polish` | Let Claude tighten the wording (off by default: text stays word for word) |
 | `--keep-all` | Keep posts even when they are not about cinema tech |
 | `--include-other-replies` | Also give his replies on other people's posts their own entries |
 | `--download-media` | Save photos that are only on X's image server into `site/media` |
@@ -92,7 +90,6 @@ After rebuilding the data, commit `data/archive.db`, `site/data/articles.json` a
 |---|---|
 | `agent/archive.py` | Reads an X archive (zip or folder), rebuilds threads |
 | `agent/tagger.py` | Keyword tagging into sections |
-| `agent/editor.py` | Claude as editor: title, intro, tags, which replies belong |
 | `agent/build.py` | Runs everything, writes the database and the feed |
 | `agent/db.py` | SQLite schema, save/load, `export` and `stats` |
 | `agent/collected_to_archive.py` | Turns posts collected from his profile into archive format |
