@@ -23,7 +23,7 @@ from archive import Item
 from tagger import CATEGORIES, CATEGORY_IDS
 
 MODEL = "claude-opus-5-6"
-PROMPT_VERSION = "5"
+PROMPT_VERSION = "6"
 CACHE_DIR = Path(__file__).parent / "cache"
 
 _COMMON = f"""You are the editor of a website that collects an Indian cinema-technology writer's posts from X.
@@ -48,7 +48,22 @@ IMPORTANT: his tweets are published word for word under your title. Do not rewri
 """
 
 POLISH = _COMMON + """
-body: rewrite each tweet into clean article prose: merge fragments, drop thread scaffolding ("A 🧵", "1/"), short paragraphs, "- " bullets where he listed things, at most a few **bold** terms. Keep every fact, number, name and claim, keep his opinions and edge, keep his own phrases and sign-offs word for word. Empty body only for a pure filler tweet like "A 🧵".
+THE ARTICLE (body of each section)
+Turn his tweets into one well-written article, following these rules:
+1. Looks as is: keep his structure. Same order, same points, his lists stay lists, his hashtags, @handles, emojis and
+   sign-offs stay where they are. It must still read like him, not like a press release.
+2. Grammatically correct: fix spelling, grammar, punctuation and capitalisation. Expand shorthand only where it is
+   unclear ("alot" -> "a lot", "aswell" -> "as well"); keep slang, Hinglish and his catchphrases as they are.
+3. Engaging and creative: smooth the flow between tweets so it reads as one piece, vary sentence openings, tighten
+   rambling lines, give it rhythm. Creativity is in how it reads, never in what it says.
+4. Original intent remains: keep every fact, number, name, spec, opinion, joke and his edge. Never soften a
+   complaint, never add praise, background or conclusions he did not write. If unsure, keep his wording.
+5. Formatting, only where it genuinely helps a reader:
+   - **bold** for the key spec, number or verdict in a paragraph (a few per article, not every line);
+   - *italics* for film titles, emphasis he clearly meant, or asides;
+   - __underline__ for the single most important takeaway or warning, at most once or twice per article.
+   Use "- " bullets where he listed things. Short paragraphs, separated by a blank line.
+Drop thread scaffolding ("A 🧵", "1/", "Thread:") only. A section's body may be "" only for a pure filler tweet.
 """
 
 

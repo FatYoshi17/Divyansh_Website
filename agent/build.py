@@ -7,7 +7,8 @@ What it does
   2. keeps only cinema-tech posts and tags them (IMAX, Dolby Cinema, LED Cinema, ...)
   3. asks Claude for a title, a one-line intro, subheadings and tags for each post,
      and which of his replies under a thread belong in that thread's article
-     (his own text is never changed unless you pass --polish)
+     (Claude edits each article for grammar, flow and formatting while keeping his
+     structure and intent; pass --verbatim to publish his tweets word for word)
   4. copies the photos and videos he posted next to the site and saves everything to data/archive.db and exports site/data/articles.json
 
 Every thread becomes one article. Every standalone tweet becomes its own article.
@@ -16,7 +17,8 @@ thread's article, word for word. Replies he made on other people's posts are lef
 
 Options
   --no-claude       skip Claude: titles come from his first line, tags from keywords
-  --polish          let Claude tighten his wording (same language, same facts)
+  --verbatim        publish his tweets word for word (default: Claude edits them into a
+                    grammatical, engaging article with the same structure, facts and intent)
   --keep-all        keep posts even when they are not about cinema tech
   --include-other-replies  also give his replies on other people's posts their own entries
   --conversations F JSON {thread_id: [reply_id, ...]} saying exactly which replies sit under
@@ -188,7 +190,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("archive")
     ap.add_argument("--no-claude", action="store_true")
-    ap.add_argument("--polish", action="store_true")
+    ap.add_argument("--verbatim", action="store_true")
     ap.add_argument("--keep-all", action="store_true")
     ap.add_argument("--include-other-replies", action="store_true")
     ap.add_argument("--download-media", action="store_true")
@@ -230,7 +232,7 @@ def main() -> None:
                   for t in main_items if t.kind == "thread"}
     if not args.no_claude:
         from editor import MODEL, Editor
-        ed = Editor(args.model or MODEL, polish=args.polish)
+        ed = Editor(args.model or MODEL, polish=not args.verbatim)
         frames = run_parallel(lambda it: ed.edit(it, candidates.get(it.id, [])), main_items, args.workers, "post")
     for it in main_items:
         frames.setdefault(it.id, plain_frame(it, kw[it.id][0]))

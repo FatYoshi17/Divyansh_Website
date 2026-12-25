@@ -44,7 +44,12 @@ const billing = (a) => [fDate.format(new Date(a.t)), a.kind === "thread" ? `Thre
 
 // ---------- text → html (escape first, then light markup)
 const linkify = (s) => s.replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)"']/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 42)}</a>`);
-const inline = (s) => linkify(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+// **bold**, *italics* and __underline__ from the editor, applied only outside links.
+const marks = (t) => t
+  .replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, "<strong>$1</strong>")
+  .replace(/__(?=\S)(.+?)(?<=\S)__/g, "<u>$1</u>")
+  .replace(/(^|[^\w*])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![\w*])/g, "$1<em>$2</em>");
+const inline = (s) => linkify(s).split(/(<a [^>]*>.*?<\/a>)/g).map((part, i) => (i % 2 ? part : marks(part))).join("");
 function render(text) {
   return esc(text).split(/\n{2,}/).map((b) => {
     const lines = b.split("\n");

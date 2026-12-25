@@ -272,7 +272,9 @@ body.intro .hero-img img{animation-play-state:paused}
 .post a{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:3px;text-underline-offset:4px}
 .post a:hover{background:var(--pop)}
 .post.lede>p:first-of-type{font:italic 400 clamp(27px,2.8vw,36px)/1.3 var(--serif);color:var(--ink)}
-.post strong{font-weight:700}
+.post strong{font-weight:700;color:var(--ink);background:linear-gradient(transparent 62%,rgba(255,200,50,.45) 62%)}
+.post em{font-family:var(--serif);font-size:1.12em;font-style:italic}
+.post u{text-decoration:underline;text-decoration-color:var(--tomato);text-decoration-thickness:3px;text-underline-offset:4px;font-weight:600}
 .shot{max-width:1000px;margin:40px auto 46px}
 .shot img,.shot video{width:100%;border-radius:16px;background:var(--cream-2);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink)}
 .shot figcaption{max-width:720px;margin:16px auto 0;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim-light)}
