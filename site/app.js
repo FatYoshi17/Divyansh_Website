@@ -247,11 +247,11 @@ function openArticle(id) {
   R.innerHTML = a.photo ? `<img src="${esc(a.photo)}" alt="">` : "";
   R.className = "r-img" + (a.photo ? "" : " hero-img nophoto");
   R.dataset.word = a.photo ? "" : (a.tags[0] ? label(a.tags[0]) : "Cinema").toUpperCase();
-  const many = a.sections.length > 1;
   $("#r-body").style.setProperty("--c", tint(a));
   $("#r-body").innerHTML = a.sections.map((s, i) => {
     const sd = new Date(s.date);
-    const reel = many ? `<p class="reel"><b>${String(i + 1).padStart(2, "0")}</b><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(fTime.format(sd))} IST${fShort.format(sd) !== fShort.format(d) ? " · " + esc(fShort.format(sd)) : ""}</a></p>` : "";
+    // A thread reads as one article: no per-tweet numbers or times between the parts.
+    const reel = "";
     return `<section class="post rv${i === 0 ? " lede" : ""}">${reel}
       ${s.heading ? `<h2>${esc(s.heading)}</h2>` : ""}
       ${s.body.trim() ? render(s.body) : ""}
