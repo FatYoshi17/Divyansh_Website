@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from archive import Item, load_archive  # noqa: E402
 import db
+import emphasis
 from tagger import CATEGORIES, tag  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -225,6 +226,7 @@ def main() -> None:
     # 4) write the site data
     media_dir = SITE / "media"
     media_dir.mkdir(parents=True, exist_ok=True)
+    marks = emphasis.load()
     articles = []
     for it in main_items + loose:
         f = frames[it.id]
@@ -236,6 +238,7 @@ def main() -> None:
             "heading": s.get("heading", ""), "body": s.get("body", t.text), "original": t.text,
             "media": media.get(t.id, []), "quote_url": t.quote_url,
         } for s, t in zip(f["sections"], it.tweets)]
+        emphasis.apply(it.id, sections, marks)        # bold/italics/underline, words untouched
         reps = []
         for r in sorted(attached.get(it.id, []), key=lambda r: r.date):
             rm = media_for(r, src, media_dir)
