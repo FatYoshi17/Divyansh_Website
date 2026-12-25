@@ -26,6 +26,10 @@ const KIND = { thread: "Thread", tweet: "Post", reply: "Reply" };
 const handle = D.author.handle || "Speaks_Div";
 const name = D.author.name || "Divyansh";
 const label = (t) => CAT[t]?.label || t;
+const COLOR = { imax: "#4d7cff", dolby: "#a35cff", led: "#17c3a5", projection: "#ffc832", sound: "#ff4f3f",
+  premium: "#ff6fb5", formats: "#2ec4e6", updates: "#ff8a1f" };
+const LIGHT = new Set(["projection", "led", "formats", "updates"]);   // bright colours take dark text
+const tint = (a) => COLOR[a.tags[0]] || "#ffc832";
 
 const A = D.articles.map((a) => ({
   ...a, t: new Date(a.date).getTime(),
@@ -130,9 +134,11 @@ function marquee() {
 function lobby() {
   const cats = D.categories.map((c) => ({ ...c, list: newest.filter((a) => a.tags.includes(c.id)) })).filter((c) => c.list.length)
     .sort((x, y) => y.list.length - x.list.length);
+  const used = new Set();
   $("#posters").innerHTML = cats.map((c, i) => {
-    const pic = c.list.find((a) => a.photo);
-    return `<a class="poster rv d${i % 4}${pic ? "" : " bare" + (i % 2 ? " alt" : "")}" href="#c-${c.id}">
+    const pic = c.list.find((a) => a.photo && !used.has(a.photo)) || c.list.find((a) => a.photo);
+    if (pic) used.add(pic.photo);
+    return `<a class="poster rv d${i % 4}${pic ? "" : " bare"}${LIGHT.has(c.id) ? " light" : ""}" style="--c:${COLOR[c.id] || "#ff4f3f"};--tilt:${i % 2 ? 1.5 : -1.5}deg" href="#c-${c.id}">
       ${pic ? `<img src="${esc(pic.photo)}" alt="" loading="lazy" draggable="false">` : ""}
       <span class="no">No. ${String(i + 1).padStart(2, "0")}</span><span class="ct">${c.list.length} posts</span>
       <span class="bd"><h3>${esc(c.label)}</h3><p>${esc(c.blurb)}</p><span class="go">Browse <span>→</span></span></span>
@@ -154,7 +160,7 @@ function lobby() {
     <div><h4>Read</h4><button data-kind="thread">Threads</button><button data-kind="tweet">Posts</button><a href="#programme">Everything</a></div>
     <div><h4>Follow</h4><a href="https://x.com/${esc(handle)}" target="_blank" rel="noopener">@${esc(handle)} on X</a></div>`;
 }
-const card = (a, i) => `<a class="card rv d${i % 3}" href="#a-${a.id}">
+const card = (a, i) => `<a class="card rv d${i % 3}" style="--c:${tint(a)}" href="#a-${a.id}">
   ${a.photo ? `<img src="${esc(a.photo)}" alt="" loading="lazy">` : ""}
   <p class="meta">${esc(a.tags.slice(0, 2).map(label).join(" · "))}</p>
   <h3>${esc(a.title)}</h3>${a.dek ? `<p>${esc(a.dek)}</p>` : ""}
@@ -202,10 +208,10 @@ function filtered() {
 }
 const row = (a, i) => {
   const d = new Date(a.t);
-  return `<li style="animation-delay:${Math.min(i % 20, 10) * 40}ms"><a class="row" href="#a-${a.id}">
+  return `<li style="animation-delay:${Math.min(i % 20, 10) * 40}ms"><a class="row" style="--c:${tint(a)}" href="#a-${a.id}">
     <span class="date"><b>${esc(fDay.format(d))}</b><span>${esc(fMon.format(d))}</span></span>
-    <span><h3>${esc(a.title)}</h3>${a.dek ? `<p>${esc(a.dek)}</p>` : ""}
-      <span class="meta">${esc([...a.tags.slice(0, 2).map(label), a.kind === "thread" ? `Thread of ${a.tweet_count}` : KIND[a.kind], `${a.read_min} min`].join("  ·  "))}</span></span>
+    <span class="txt"><h3>${esc(a.title)}</h3>${a.dek ? `<p>${esc(a.dek)}</p>` : ""}
+      <span class="meta">${[...a.tags.slice(0, 2).map(label), a.kind === "thread" ? `🧵 ${a.tweet_count} posts` : KIND[a.kind], `${a.read_min} min`].map((x) => `<i>${esc(x)}</i>`).join("")}</span></span>
     <span class="th${a.photo ? "" : " none"}">${a.photo ? `<img src="${esc(a.photo)}" alt="" loading="lazy">` : ""}</span>
   </a></li>`;
 };
@@ -219,7 +225,7 @@ function drawList() {
 function drawChips() {
   const n = Object.fromEntries(D.categories.map((c) => [c.id, A.filter((a) => a.tags.includes(c.id)).length]));
   const chips = [{ id: "all", label: "All formats", n: A.length }, ...D.categories.filter((c) => n[c.id]).map((c) => ({ id: c.id, label: c.label, n: n[c.id] }))];
-  $("#chips").innerHTML = chips.map((c) => `<button class="chip" data-c="${c.id}" aria-pressed="${state.cat === c.id}">${esc(c.label)}<span>${c.n}</span></button>`).join("");
+  $("#chips").innerHTML = chips.map((c) => `<button class="chip" data-c="${c.id}" style="--c:${COLOR[c.id] || "#ffc832"}" aria-pressed="${state.cat === c.id}">${esc(c.label)}<span>${c.n}</span></button>`).join("");
 }
 function setKind(k) { state.kind = k; state.limit = 20; for (const b of $("#kinds").children) b.setAttribute("aria-pressed", b.dataset.k === k); drawList(); }
 function setCat(c) { state.cat = c; state.limit = 20; drawChips(); drawList(); }
@@ -242,6 +248,7 @@ function openArticle(id) {
   R.className = "r-img" + (a.photo ? "" : " hero-img nophoto");
   R.dataset.word = a.photo ? "" : (a.tags[0] ? label(a.tags[0]) : "Cinema").toUpperCase();
   const many = a.sections.length > 1;
+  $("#r-body").style.setProperty("--c", tint(a));
   $("#r-body").innerHTML = a.sections.map((s, i) => {
     const sd = new Date(s.date);
     const reel = many ? `<p class="reel"><b>${String(i + 1).padStart(2, "0")}</b><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(fTime.format(sd))} IST${fShort.format(sd) !== fShort.format(d) ? " · " + esc(fShort.format(sd)) : ""}</a></p>` : "";
@@ -309,7 +316,11 @@ function route() {
   else if (sec) requestAnimationFrame(() => (wasReader ? jump(sec.offsetTop - 60) : glide(sec)));
   else if (wasReader) jump(lastHome);
 }
-const go = () => (document.startViewTransition && !reduced ? document.startViewTransition(route) : route());
+const go = () => {
+  if (!document.startViewTransition || reduced) return route();
+  const t = document.startViewTransition(route);
+  t.ready.catch(() => {}); t.finished.catch(() => {});
+};
 
 // ---------- events
 $("#q").addEventListener("input", (e) => { state.q = e.target.value.trim(); state.limit = 20; drawList(); });
