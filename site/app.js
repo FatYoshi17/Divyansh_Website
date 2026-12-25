@@ -257,9 +257,12 @@ function openArticle(id) {
       ${s.body.trim() ? render(s.body) : ""}
       ${s.quote_url ? `<a class="qlink" href="${esc(s.quote_url)}" target="_blank" rel="noopener">View the quoted post on X →</a>` : ""}
     </section>${s.media.map((m) => media(m, fShort.format(sd))).join("")}`;
-  }).join("") + ((a.replies || []).length ? `<section class="replies rv"><p class="kicker">In the replies</p><h2>He added</h2>${a.replies.map((r) => `
+  }).join("") + ((a.replies || []).length ? `<section class="replies rv">
+    <button class="r-toggle" type="button" aria-expanded="false" aria-controls="r-list">
+      <span class="r-label">Show his replies to others</span><span class="r-n">${a.replies.length}</span></button>
+    <div class="r-list" id="r-list" hidden><p class="r-note">Replies he posted to other people inside this thread.</p>${a.replies.map((r) => `
     <div class="reply"><p class="r-to">To @${esc(r.replying_to)} · <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(fShort.format(new Date(r.date)))}</a></p>
-    ${render(r.body)}${r.media.map((m) => media(m)).join("")}</div>`).join("")}</section>` : "");
+    ${render(r.body)}${r.media.map((m) => media(m)).join("")}</div>`).join("")}</div></section>` : "");
   const more = newest.filter((x) => x.id !== a.id && x.tags.some((t) => a.tags.slice(0, 2).includes(t))).slice(0, 3);
   const fill = newest.filter((x) => x.id !== a.id && !more.includes(x)).slice(0, 3 - more.length);
   $("#r-next").innerHTML = more.concat(fill).map(card).join("");
@@ -328,6 +331,14 @@ $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; draw
 $("#chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setCat(b.dataset.c); });
 $("#kinds").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setKind(b.dataset.k); });
 $("#more").addEventListener("click", () => { state.limit += 20; drawList(); });
+$("#r-body").addEventListener("click", (e) => {
+  const t = e.target.closest(".r-toggle"); if (!t) return;
+  const open = t.getAttribute("aria-expanded") !== "true";
+  t.setAttribute("aria-expanded", open);
+  t.querySelector(".r-label").textContent = open ? "Hide his replies to others" : "Show his replies to others";
+  const list = $("#r-list"); list.hidden = !open;
+  if (open) list.querySelectorAll(".rv").forEach((el) => el.classList.add("in"));
+});
 document.addEventListener("click", (e) => {
   const k = e.target.closest("[data-kind]");
   if (k) { setKind(k.dataset.kind); if (location.hash !== "#programme") location.hash = "#programme"; else glide($("#programme")); }
