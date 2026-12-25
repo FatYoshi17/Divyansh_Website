@@ -26,9 +26,9 @@ const KIND = { thread: "Thread", tweet: "Post", reply: "Reply" };
 const handle = D.author.handle || "Speaks_Div";
 const name = D.author.name || "Divyansh";
 const label = (t) => CAT[t]?.label || t;
-const COLOR = { imax: "#4d7cff", dolby: "#a35cff", led: "#17c3a5", projection: "#ffc832", sound: "#ff4f3f",
-  premium: "#ff6fb5", formats: "#2ec4e6", updates: "#ff8a1f" };
-const LIGHT = new Set(["projection", "led", "formats", "updates"]);   // bright colours take dark text
+const COLOR = { imax: "#4d7cff", plf: "#a35cff", picture: "#ffc832", sound: "#ff4f3f", framing: "#2ec4e6",
+  release: "#ff8a1f", theatres: "#ff6fb5", home: "#8bd346", reports: "#17c3a5" };
+const LIGHT = new Set(["picture", "framing", "release", "home", "reports"]);   // bright colours take dark text
 const tint = (a) => COLOR[a.tags[0]] || "#ffc832";
 
 const A = D.articles.map((a) => ({
