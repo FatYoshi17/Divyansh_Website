@@ -93,9 +93,31 @@ def reply_candidates(thread: Item, replies: list[Item]) -> list[Item]:
 DOWNLOAD = False  # set by --download-media
 
 
+def is_placeholder(path: Path) -> bool:
+    """X serves a grey "Media not displayed" card for photos taken down (e.g. after a
+    copyright report). Spot it so it never shows up as one of his photos."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return False
+    try:
+        im = Image.open(path).convert("RGB")
+    except Exception:
+        return True                                    # unreadable: treat as unusable
+    w, h = im.size
+    px = list(im.resize((60, max(1, int(60 * h / w)))).getdata())
+    grey = sum(1 for r, g, b in px if abs(r - g) < 6 and abs(g - b) < 6 and 215 <= r <= 245) / len(px)
+    return grey > 0.8
+
+
 def _download(url: str, dest: Path) -> bool:
-    """Save one image from X's image server (pbs.twimg.com) next to the site."""
+    """Save one image from X's image server (pbs.twimg.com) next to the site.
+    Returns False for failures and for X's "media removed" placeholder."""
     if dest.exists():
+        if is_placeholder(dest):
+            dest.unlink()
+            print(f"  removed X placeholder {dest.name} (photo was taken down on X)", file=sys.stderr)
+            return False
         return True
     if not re.match(r"^https://pbs\.twimg\.com/", url):
         return False
@@ -104,6 +126,10 @@ def _download(url: str, dest: Path) -> bool:
         req = urllib.request.Request(url, headers={"User-Agent": "CinemaTechArchive/1.0"})
         with urllib.request.urlopen(req, timeout=30) as r:
             dest.write_bytes(r.read())
+        if is_placeholder(dest):
+            dest.unlink()
+            print(f"  skipped {url}: X shows it as removed", file=sys.stderr)
+            return False
         return True
     except Exception as e:
         print(f"  could not download {url}: {e}", file=sys.stderr)
@@ -122,16 +148,19 @@ def media_for(item: Item, src, media_dir: Path) -> dict[str, list[dict]]:
                 lst.append({"kind": m.kind, "src": f"media/{m.local}", "alt": m.alt})
             elif m.kind == "photo" and m.remote:
                 name = f"{t.id}-{Path(m.remote.split('?')[0]).name}"
-                if DOWNLOAD and _download(m.remote.split("?")[0] + "?name=medium", media_dir / name):
-                    lst.append({"kind": "photo", "src": f"media/{name}", "alt": m.alt})
+                if DOWNLOAD:
+                    # Local copies only: a photo that can't be saved (or was taken down) is left out.
+                    if _download(m.remote.split("?")[0] + "?name=medium", media_dir / name):
+                        lst.append({"kind": "photo", "src": f"media/{name}", "alt": m.alt})
                 else:
                     lst.append({"kind": "photo", "src": m.remote, "alt": m.alt})
             elif m.kind in ("video", "gif"):
                 # Videos stay on X: show the preview frame and link to the post.
                 thumb = next((x for x in [m.thumb] if x), "")
                 name = f"{t.id}-{i}-poster.jpg"
-                if thumb and DOWNLOAD and _download(thumb.split("?")[0] + "?name=medium", media_dir / name):
-                    thumb = f"media/{name}"
+                if thumb and DOWNLOAD:
+                    ok = _download(thumb.split("?")[0] + "?name=medium", media_dir / name)
+                    thumb = f"media/{name}" if ok else ""      # never fall back to X
                 lst.append({"kind": "video", "poster": thumb, "href": f"https://x.com/{item.handle}/status/{t.id}",
                             "src": m.remote if not DOWNLOAD else "", "alt": m.alt})
         out[t.id] = lst
