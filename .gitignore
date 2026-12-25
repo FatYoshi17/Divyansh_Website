@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+agent/cache/
+.DS_Store
+.env
+.vercel

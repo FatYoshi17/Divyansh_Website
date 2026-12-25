@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speaks_Div cinema tech</title>
+<meta name="claude:search" content="A cinematic journal of one writer's X threads and posts about cinema technology. Readers search every post, browse format posters for IMAX, Dolby Cinema, LED Cinema, projection and HDR, theatre sound and cinema updates, and read each thread as an article with its original photos and posting dates. It opens with a film-leader countdown, then a letterboxed, film-grained hero in poster typography, a scrolling marquee, a lobby of format posters and a showtimes-style list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="leader" id="leader" aria-hidden="true">
+  <i class="bar top"></i><i class="bar bottom"></i>
+  <div class="leader-frame">
+    <div class="ring"><div class="sweep"></div><span class="x h"></span><span class="x v"></span><b id="leader-n">3</b></div>
+    <p class="leader-cap">Speaks_Div presents</p>
+  </div>
+  <button class="skip" id="skip" tabindex="-1">Skip intro</button>
+</div>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<header class="top" id="top">
+  <a class="logo" href="#">Speaks_Div</a>
+  <nav class="links">
+    <a href="#screens">Formats</a>
+    <a href="#threads">Threads</a>
+    <a href="#programme">All posts</a>
+    <a id="xlink" href="https://x.com" target="_blank" rel="noopener">On X</a>
+  </nav>
+  <button class="find" id="find" aria-label="Search posts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+</header>
+
+<main id="home">
+  <section class="hero" id="hero">
+    <div class="hero-img" id="hero-img"></div>
+    <div class="hero-shade"></div>
+    <i class="lb top"></i><i class="lb bottom"></i>
+    <div class="hero-copy">
+      <p class="kicker">Now showing</p>
+      <h1 id="h-title">Cinema tech, frame by frame</h1>
+      <p class="h-dek" id="h-dek"></p>
+      <p class="billing" id="h-bill"></p>
+      <div class="ctas">
+        <a class="btn" id="h-read" href="#">Read the thread</a>
+        <a class="tlink" id="h-x" href="#" target="_blank" rel="noopener">Open on X ›</a>
+      </div>
+    </div>
+    <a class="cue" href="#screens" aria-label="Scroll to formats"><span></span></a>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div class="track" id="track"></div></div>
+
+  <section class="band screens" id="screens">
+    <div class="head wrap">
+      <div><p class="kicker">The lobby</p><h2>Pick your screen</h2></div>
+      <div class="arrows"><button class="arrow" id="prev" aria-label="Previous formats">‹</button><button class="arrow" id="next" aria-label="Next formats">›</button></div>
+    </div>
+    <div class="posters" id="posters" tabindex="0" aria-label="Formats"></div>
+  </section>
+
+  <section class="band threads" id="threads">
+    <div class="wrap">
+      <div class="head"><div><p class="kicker">Long reads</p><h2>The big threads</h2></div></div>
+      <div class="bento" id="bento"></div>
+    </div>
+  </section>
+
+  <section class="band quote" id="quote" hidden>
+    <blockquote class="wrap">
+      <p id="q-text"></p>
+      <footer><span id="q-by"></span> · <a id="q-link" href="#">Read it</a></footer>
+    </blockquote>
+  </section>
+
+  <section class="band programme" id="programme">
+    <div class="wrap">
+      <div class="head"><div><p class="kicker">Showtimes</p><h2>Every post</h2></div></div>
+      <div class="controls">
+        <label class="search" for="q">
+          <span class="sr">Search posts</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+          <input id="q" type="search" placeholder="Search HDR, 1.43, Atmos, Onyx, PVR…" autocomplete="off">
+        </label>
+        <div class="chips scroll" id="chips" role="toolbar" aria-label="Formats"></div>
+        <div class="ctl-row">
+          <div class="seg" id="kinds" role="group" aria-label="Post type">
+            <button data-k="all" aria-pressed="true">Everything</button>
+            <button data-k="thread" aria-pressed="false">Threads</button>
+            <button data-k="tweet" aria-pressed="false">Tweets</button>
+          </div>
+          <label class="sort" for="sort">Sort
+            <select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
+          </label>
+        </div>
+      </div>
+      <p class="count" id="count" aria-live="polite"></p>
+      <ol class="list" id="list"></ol>
+      <button class="btn ghost" id="more" hidden>Show more</button>
+    </div>
+  </section>
+</main>
+
+<article class="reader" id="reader" hidden>
+  <header class="r-hero">
+    <div class="r-img" id="r-img"></div>
+    <div class="hero-shade"></div>
+    <div class="r-copy">
+      <a class="back" href="#programme">‹ All posts</a>
+      <p class="kicker" id="r-kicker"></p>
+      <h1 id="r-title"></h1>
+      <p class="h-dek" id="r-dek"></p>
+      <p class="billing" id="r-bill"></p>
+      <div class="ctas"><a class="btn small" id="r-x" target="_blank" rel="noopener">Open on X</a></div>
+    </div>
+  </header>
+  <div class="r-body" id="r-body"></div>
+  <section class="band next">
+    <div class="wrap">
+      <div class="head"><div><p class="kicker">Up next</p><h2>Keep watching</h2></div></div>
+      <div class="bento small" id="r-next"></div>
+    </div>
+  </section>
+</article>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="credits">Speaks_Div</p>
+    <div class="fcols" id="fcols"></div>
+    <p class="fine" id="fine"></p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
